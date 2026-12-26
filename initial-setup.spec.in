@@ -22,6 +22,8 @@ Patch3: 0003-Fix-checking-if-users-groups-are-already-configured-.patch
 Patch4: 0004-Enable-addons.patch
 Patch5: 0005-Switch-VT-before-starting-weston.patch
 Patch6: 0006-Try-to-use-outputs-from-card1-and-card2-too.patch
+Patch7: 0007-guiweston-save-the-exit-code-of-the-application.patch
+Patch8: 0008-Do-not-consider-a-failed-setup-successful.patch
 
 %define debug_package %{nil}
 %define anacondaver 37.8-1
