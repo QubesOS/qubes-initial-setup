@@ -1,0 +1,65 @@
+From a36e600536eca4bb6d80d9574d2c8eaa026edf70 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Martin=20Mokrej=C5=A1?= <mmokrejs@gmail.com>
+Date: Sat, 26 Dec 2026 14:07:59 +0100
+Subject: [PATCH 8/8] Do not consider a failed setup successful
+
+ProgressSpoke shows an error message if the setup task fails, but then
+Initial Setup continues as usual, exits with 0 and the service gets
+disabled. The user is left with a partially configured system and the
+setup isn't offered again.
+
+Raise InitialSetupError in such case. This results in non-zero exit code,
+which makes run-initial-setup keep the service enabled.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ initial_setup/__init__.py                  | 5 +++++
+ initial_setup/gui/spokes/setup_progress.py | 1 +
+ initial_setup/task.py                      | 3 +++
+ 3 files changed, 9 insertions(+)
+
+diff --git a/initial_setup/__init__.py b/initial_setup/__init__.py
+index 76a1d78..511c340 100644
+--- a/initial_setup/__init__.py
++++ b/initial_setup/__init__.py
+@@ -393,6 +393,11 @@ class InitialSetup(object):
+             log.warning("ended prematurely in TUI")
+             return True
+ 
++        # The error was already shown to the user. Do not record the setup as
++        # done; a non-zero exit code keeps the service enabled for next boot.
++        if InitialSetupTask.failed:
++            raise InitialSetupError("Initial setup failed")
++
+         # apply changes
+         self._apply()
+ 
+diff --git a/initial_setup/gui/spokes/setup_progress.py b/initial_setup/gui/spokes/setup_progress.py
+index deb41f7..3a66939 100644
+--- a/initial_setup/gui/spokes/setup_progress.py
++++ b/initial_setup/gui/spokes/setup_progress.py
+@@ -109,6 +109,7 @@ class ProgressSpoke(FirstbootOnlySpokeMixIn, StandaloneSpoke):
+             self._task.finish()
+         except Exception as e:
+             log.exception("Initial setup failed")
++            InitialSetupTask.failed = True
+             self.showErrorMessageHelper(str(e))
+ 
+         util.ipmi_report(IPMI_FINISHED)
+diff --git a/initial_setup/task.py b/initial_setup/task.py
+index 848dd11..9c2af72 100644
+--- a/initial_setup/task.py
++++ b/initial_setup/task.py
+@@ -11,6 +11,9 @@ log = logging.getLogger("initial-setup")
+ 
+ 
+ class InitialSetupTask(Task):
++    # set by the progress spoke if the task finished with an error
++    failed = False
++
+     def __init__(self,
+                  groups_already_configured=False,
+                  users_already_configured=False,
+-- 
+2.47.3
+

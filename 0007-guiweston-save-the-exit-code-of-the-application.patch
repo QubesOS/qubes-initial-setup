@@ -1,0 +1,33 @@
+From 441fb955b55e548edd9a6be645b64ad485151d0d Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Martin=20Mokrej=C5=A1?= <mmokrejs@gmail.com>
+Date: Sat, 26 Dec 2026 14:07:59 +0100
+Subject: [PATCH 7/8] guiweston: save the exit code of the application
+
+The script run by Weston is written using an unquoted here-document, so
+$? is expanded already when the file is created. As a result, 0 is saved
+regardless of the result of Initial Setup, run-initial-setup considers it
+successful and disables the service.
+
+Escape $?, so it is evaluated after the application exits.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ scripts/run-gui-backend.guiweston | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/scripts/run-gui-backend.guiweston b/scripts/run-gui-backend.guiweston
+index 1e266c6..d8042e6 100755
+--- a/scripts/run-gui-backend.guiweston
++++ b/scripts/run-gui-backend.guiweston
+@@ -19,7 +19,7 @@ EOF
+ cat > ${RUN_SCRIPT} << EOF
+ #!/bin/sh
+ $@
+-echo $? > ${EXIT_CODE_SAVE}
++echo \$? > ${EXIT_CODE_SAVE}
+ EOF
+ 
+ chmod +x ${RUN_SCRIPT}
+-- 
+2.47.3
+
